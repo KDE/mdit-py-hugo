@@ -9,6 +9,15 @@ Collection of markdown-it-py plugins and extensions that add supports for Hugo s
 
 Currently compliant with Hugo 0.110.0.
 
+## Available plugins
+
+| Plugin             | Type   | Description |
+| ------------------ | ------ |------------ |
+| `attribute_plugin` | parser | Rules to parse [Hugo specific attributes](https://gohugo.io/content-management/markdown-attributes/). |
+| `shortcode_plugin` | parser | Rules to parse [Hugo Shortcodes](https://gohugo.io/content-management/shortcodes)|
+
+The plugins can be used with markdown-it-py as described in the upsteam documentation: https://markdown-it-py.readthedocs.io/en/latest/using.html#plugins-load
+
 ## Install
 
 ```bash

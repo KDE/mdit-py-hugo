@@ -8,6 +8,7 @@ Attributes are placed inside single curly brackets after the element it decorate
 - on the same line for titles (heading, lheading);
 - on a new line directly below for blocks (blockquote, hr, list, paragraph, table, deflist),
     - no effect for other blocks (code, fence, html_block, reference).
+See https://gohugo.io/content-management/markdown-attributes/
 """
 
 import logging
