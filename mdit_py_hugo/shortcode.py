@@ -20,7 +20,7 @@ from ._shortcode_parsing import ParseError, parse
 
 
 def shortcode_plugin(mdi: MarkdownIt) -> None:
-    mdi.inline.ruler.push('shortcode', _shortcode_rule)
+    mdi.inline.ruler.push("shortcode", _shortcode_rule)
 
 
 def _shortcode_rule(state: StateInline, silent: bool) -> bool:
@@ -38,7 +38,7 @@ def _shortcode_rule(state: StateInline, silent: bool) -> bool:
             v: param values as strings, including quotes if any
     """
     try:
-        last_pos, props = parse(state.src[state.pos:])
+        last_pos, props = parse(state.src[state.pos :])
         if not props:
             return False
     except ParseError:
@@ -46,6 +46,6 @@ def _shortcode_rule(state: StateInline, silent: bool) -> bool:
 
     state.pos += last_pos + 3
     if not silent:
-        token = state.push('shortcode', '', 0)
+        token = state.push("shortcode", "", 0)
         token.meta.update(props.__dict__)
     return True

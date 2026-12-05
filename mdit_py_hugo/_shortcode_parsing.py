@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Union, Callable
+from typing import Callable, Union
 
 
 def parse(string: str) -> tuple[int, Union[ShortcodeProps, None]]:
@@ -50,16 +50,16 @@ class State(Enum):
 
 @dataclass
 class ShortcodeProps:
-    name: str = ''
-    markup: str = ''
+    name: str = ""
+    markup: str = ""
     is_positional: Union[bool, None] = None
     params: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
 class Context:
-    string: str = ''
-    key: str = ''
+    string: str = ""
+    key: str = ""
 
 
 class ParseError(Exception):
@@ -67,22 +67,24 @@ class ParseError(Exception):
         super().__init__(f"{msg} at position {pos}")
 
 
-SPACE_PATTERN = re.compile(r'\s')
-NAME_PATTERN = re.compile(r'[a-zA-Z\d_/-]')
-QUOTES = {'"', '`'}
-OPENING_MARKUPS = {'<', '%'}
-CLOSING_MARKUPS = {'>', '%'}
+SPACE_PATTERN = re.compile(r"\s")
+NAME_PATTERN = re.compile(r"[a-zA-Z\d_/-]")
+QUOTES = {'"', "`"}
+OPENING_MARKUPS = {"<", "%"}
+CLOSING_MARKUPS = {">", "%"}
 
 
 def handle_start(string: str, pos: int, _: Context, props: ShortcodeProps) -> State:
     s = string[pos:]
-    if s.startswith('{{') and len(s) > 6 and (m := s[2]) in OPENING_MARKUPS:
+    if s.startswith("{{") and len(s) > 6 and (m := s[2]) in OPENING_MARKUPS:
         props.markup = m
         return State.PENDING_NAME
     raise ParseError("Shortcode must start with either '{{<' or '{{%'", pos)
 
 
-def handle_pending_name(string: str, pos: int, context: Context, _: ShortcodeProps) -> State:
+def handle_pending_name(
+    string: str, pos: int, context: Context, _: ShortcodeProps
+) -> State:
     c = string[pos]
     if SPACE_PATTERN.fullmatch(c):
         return State.PENDING_NAME
@@ -92,26 +94,30 @@ def handle_pending_name(string: str, pos: int, context: Context, _: ShortcodePro
     raise ParseError("Unexpected character while waiting for name", pos)
 
 
-def handle_scanning_name(string: str, pos: int, context: Context, props: ShortcodeProps) -> State:
+def handle_scanning_name(
+    string: str, pos: int, context: Context, props: ShortcodeProps
+) -> State:
     c = string[pos]
     if NAME_PATTERN.fullmatch(c):
         context.string += c
         return State.SCANNING_NAME
     if SPACE_PATTERN.fullmatch(c):
         props.name = context.string[:]
-        context.string = ''
+        context.string = ""
         return State.PENDING
     if c in QUOTES:
         props.name = context.string[:]
         context.string = c
         return State.SCANNING_KEY
     s = string[pos:]
-    if c in CLOSING_MARKUPS and len(s) >= 3 and s[1:3] == '}}':
+    if c in CLOSING_MARKUPS and len(s) >= 3 and s[1:3] == "}}":
         return State.DONE
     raise ParseError("Unexpected character while scanning name", pos)
 
 
-def handle_pending(string: str, pos: int, context: Context, props: ShortcodeProps) -> State:
+def handle_pending(
+    string: str, pos: int, context: Context, props: ShortcodeProps
+) -> State:
     c = string[pos]
     if SPACE_PATTERN.fullmatch(c):
         return State.PENDING
@@ -119,23 +125,32 @@ def handle_pending(string: str, pos: int, context: Context, props: ShortcodeProp
         context.string = c
         return State.SCANNING_VALUE if props.is_positional else State.SCANNING_KEY
     s = string[pos:]
-    if c in CLOSING_MARKUPS and len(s) >= 3 and s[1:3] == '}}':
+    if c in CLOSING_MARKUPS and len(s) >= 3 and s[1:3] == "}}":
         return State.DONE
     raise ParseError("Unexpected character while waiting for a parameter", pos)
 
 
-def handle_scanning_key(string: str, pos: int, context: Context, props: ShortcodeProps) -> State:
+def handle_scanning_key(
+    string: str, pos: int, context: Context, props: ShortcodeProps
+) -> State:
     # we can get here in SCANNING_KEY only when not is_positional
     c = string[pos]
-    if NAME_PATTERN.fullmatch(c) or (context.string[0] in QUOTES and c != context.string[0]):
+    if NAME_PATTERN.fullmatch(c) or (
+        context.string[0] in QUOTES and c != context.string[0]
+    ):
         context.string += c
         return State.SCANNING_KEY
-    if (context.string[0] in QUOTES and c == context.string[0]) or \
-            (context.string[0] not in QUOTES and SPACE_PATTERN.fullmatch(c)):
+    if (context.string[0] in QUOTES and c == context.string[0]) or (
+        context.string[0] not in QUOTES and SPACE_PATTERN.fullmatch(c)
+    ):
         if context.string[0] in QUOTES:
             context.string += c
             # an escaped " can only appear in a value
-            if props.is_positional is None and context.string[0] == '"' and string[pos-1] == '\\':
+            if (
+                props.is_positional is None
+                and context.string[0] == '"'
+                and string[pos - 1] == "\\"
+            ):
                 props.is_positional = True
                 return State.SCANNING_VALUE
         # otherwise we finish SCANNING_KEY and change to PENDING_EQUAL.
@@ -146,33 +161,42 @@ def handle_scanning_key(string: str, pos: int, context: Context, props: Shortcod
         if props.is_positional is None:
             props.is_positional = True
         if props.is_positional:
-            props.params['0'] = context.string[:]
+            props.params["0"] = context.string[:]
             context.string = c
             return State.SCANNING_VALUE
-    if context.string[0] not in QUOTES and c == '=':
+    if context.string[0] not in QUOTES and c == "=":
         if props.is_positional is None:
             props.is_positional = False
         if not props.is_positional:
             context.key = context.string[:]
-            context.string = ''
+            context.string = ""
             return State.PENDING_VALUE
     s = string[pos:]
-    if props.is_positional is None and c in CLOSING_MARKUPS and len(s) >= 3 and s[1:3] == '}}':
+    if (
+        props.is_positional is None
+        and c in CLOSING_MARKUPS
+        and len(s) >= 3
+        and s[1:3] == "}}"
+    ):
         props.is_positional = True
-        props.params['0'] = context.string[:]
+        props.params["0"] = context.string[:]
         return State.DONE
     raise ParseError("Unexpected character while scanning key", pos)
 
 
-def handle_pending_equal(string: str, pos: int, context: Context, props: ShortcodeProps) -> State:
+def handle_pending_equal(
+    string: str, pos: int, context: Context, props: ShortcodeProps
+) -> State:
     # We can get here in PENDING_EQUAL only from SCANNING_KEY when not props.is_positional
     c = string[pos]
     if SPACE_PATTERN.fullmatch(c):
         return State.PENDING_EQUAL
-    if c == '=':
+    if c == "=":
         # remove quotes around key if any
-        context.key = context.string[1:-1] if context.string[0] in QUOTES else context.string[:]
-        context.string = ''
+        context.key = (
+            context.string[1:-1] if context.string[0] in QUOTES else context.string[:]
+        )
+        context.string = ""
         if props.is_positional is None:
             props.is_positional = False
         return State.PENDING_VALUE
@@ -181,18 +205,20 @@ def handle_pending_equal(string: str, pos: int, context: Context, props: Shortco
     if props.is_positional is None:
         if c in QUOTES or NAME_PATTERN.fullmatch(c):
             props.is_positional = True
-            props.params['0'] = context.string[:]
+            props.params["0"] = context.string[:]
             context.string = c
             return State.SCANNING_VALUE
         s = string[pos:]
-        if c in CLOSING_MARKUPS and len(s) >= 3 and s[1:3] == '}}':
+        if c in CLOSING_MARKUPS and len(s) >= 3 and s[1:3] == "}}":
             props.is_positional = True
-            props.params['0'] = context.string[:]
+            props.params["0"] = context.string[:]
             return State.DONE
     raise ParseError("Unexpected character while waiting for equal sign", pos)
 
 
-def handle_pending_value(string: str, pos: int, context: Context, _: ShortcodeProps) -> State:
+def handle_pending_value(
+    string: str, pos: int, context: Context, _: ShortcodeProps
+) -> State:
     c = string[pos]
     if SPACE_PATTERN.fullmatch(c):
         return State.PENDING_VALUE
@@ -202,25 +228,30 @@ def handle_pending_value(string: str, pos: int, context: Context, _: ShortcodePr
     raise ParseError("Unexpected character while waiting for a value", pos)
 
 
-def handle_scanning_value(string: str, pos: int, context: Context, props: ShortcodeProps) -> State:
+def handle_scanning_value(
+    string: str, pos: int, context: Context, props: ShortcodeProps
+) -> State:
     # we can only be in SCANNING_VALUE when is_positional is not None
     c = string[pos]
-    if NAME_PATTERN.fullmatch(c) or (context.string[0] in QUOTES and c != context.string[0]):
+    if NAME_PATTERN.fullmatch(c) or (
+        context.string[0] in QUOTES and c != context.string[0]
+    ):
         context.string += c
         return State.SCANNING_VALUE
-    if (context.string[0] in QUOTES and c == context.string[0]) or \
-            (context.string[0] not in QUOTES and SPACE_PATTERN.fullmatch(c)):
+    if (context.string[0] in QUOTES and c == context.string[0]) or (
+        context.string[0] not in QUOTES and SPACE_PATTERN.fullmatch(c)
+    ):
         if context.string[0] in QUOTES:
             context.string += c
-            if context.string[0] == '"' and string[pos-1] == '\\':
+            if context.string[0] == '"' and string[pos - 1] == "\\":
                 return State.SCANNING_VALUE
         if not props.is_positional:
             k = context.key[:]
-            context.key = ''
+            context.key = ""
         else:
             k = str(len(props.params))
         props.params[k] = context.string[:]
-        context.string = ''
+        context.string = ""
         return State.PENDING
     raise ParseError("Unexpected character while scanning value", pos)
 
@@ -233,5 +264,5 @@ HANDLERS: dict[State, Callable[[str, int, Context, ShortcodeProps], State]] = {
     State.SCANNING_KEY: handle_scanning_key,
     State.PENDING_EQUAL: handle_pending_equal,
     State.PENDING_VALUE: handle_pending_value,
-    State.SCANNING_VALUE: handle_scanning_value
+    State.SCANNING_VALUE: handle_scanning_value,
 }
