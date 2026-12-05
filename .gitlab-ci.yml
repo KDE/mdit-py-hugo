@@ -123,6 +123,9 @@ publish-to-pypi:
     - pip install -r ci-notary-service/requirements_pypi.txt
   script:
     - uv build
+    - ls -a dist
+    # uv creates a .gitignore file that confuses the ci-notary-service
+    - rm -f dist/.gitignore
     - python3 -u ci-notary-service/publishonpypi.py --config ci-utilities/signing/publishonpypi.ini --repository pypi dist
   artifacts:
     expire_in: 3 days
