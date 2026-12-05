@@ -97,3 +97,28 @@ dev-to-gitlab:
     - uv version "$(uv version --short)".dev$CI_PIPELINE_IID
     - uv build
     - uv publish
+
+publish-to-pypi:
+  extends: .uv_base
+  rules:
+    # allow to run the job only on mainline branches of mainline repositories
+    - if: $KDECI_SECURE_SERVICES_KEY
+      when: manual
+      # we don't want the manual job to block the pipeline
+      allow_failure: true
+    - when: never
+  stage: deploy
+  environment: production
+  before_script:
+    - python3 --version
+    - git clone https://invent.kde.org/sysadmin/ci-utilities.git
+    - git clone https://invent.kde.org/sysadmin/ci-notary-service.git
+  script:
+    - uv build
+    - python3 -u ci-notary-service/publishonpypi.py --config ci-utilities/signing/publishonpypi.ini --repository pypi dist
+  artifacts:
+    expire_in: 3 days
+    when: always
+    paths:
+      - task.log
+      - task-debug.log
