@@ -1,14 +1,24 @@
 # SPDX-FileCopyrightText: 2023 Phu Hung Nguyen <phuhnguyen@outlook.com>
 # SPDX-License-Identifier: CC0-1.0
 
-[tool.poetry]
+[build-system]
+requires = ["setuptools>=50"]
+build-backend = "setuptools.build_meta"
+
+
+[project]
 name = "mdit-py-hugo"
 version = "0.3.1"
 description = "Collection of markdown-it-py plugins and extensions that add supports for Hugo syntaxes and functionalities"
-authors = ["Phu Hung Nguyen <phuhnguyen@outlook.com>"]
-license = "LGPL-2.1-or-later"
+authors = [
+    { name = "Phu Hung Nguyen", email = "phuhnguyen@outlook.com" }
+]
+# This is a legacy way to specifiy the license
+license = {text = "LGPL-2.1-or-later"}
+# The below is be the modern replacement but not supported by setuptools with Python 3.8
+# See https://setuptools.pypa.io/en/stable/userguide/license_migration.html
+#license = "LGPL-2.1-or-later"
 readme = "README.md"
-repository = "https://github.com/phunh/mdit-py-hugo"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -16,15 +26,17 @@ classifiers = [
     "Programming Language :: Python",
     "Programming Language :: Python :: 3"
 ]
-packages = [{include = "mdit_py_hugo"}]
+# The KDE Scripty host runs an ancient Python 3.8. Check if this has changed,
+# before raising the minimum required Python version here!
+requires-python = ">=3.8"
 
-[tool.poetry.dependencies]
-python = "^3.8"
-markdown-it-py = {extras = ["plugins"], version = "^3.0.0"}
+dependencies = [
+    "markdown-it-py[plugins]>=3.0.0",
+]
 
-[build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+
+[project.urls]
+Repository = "https://invent.kde.org/sdk/mdit-py-hugo.git"
 
 [tool.isort]
 profile = "black"
