@@ -31,5 +31,5 @@ pip install mdit-py-hugo
 ```bash
 conda env create -f environment.yml
 conda activate mph
-poetry install --no-root
+pip install .
 ```
