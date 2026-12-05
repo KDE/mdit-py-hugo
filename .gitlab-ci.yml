@@ -111,8 +111,16 @@ publish-to-pypi:
   environment: production
   before_script:
     - python3 --version
+    # Install git
+    - apt-get update
+    - apt-get install -y --no-install-recommends git
+    - rm -rf /var/lib/apt/lists/*
+    # Clone notary-service
     - git clone https://invent.kde.org/sysadmin/ci-utilities.git
     - git clone https://invent.kde.org/sysadmin/ci-notary-service.git
+    # Install notary-service deps
+    - pip install -r ci-notary-service/requirements.txt
+    - pip install -r ci-notary-service/requirements_pypi.txt
   script:
     - uv build
     - python3 -u ci-notary-service/publishonpypi.py --config ci-utilities/signing/publishonpypi.ini --repository pypi dist
